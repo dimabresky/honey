@@ -1,0 +1,304 @@
+name: Deploy dev branch to staging
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    
+    env:
+      WORDPRESS_ROOT: /var/www/html/wordpress
+      DEPLOY_STATE_FILE: ~/.github-deploy-state/honey-dev-last-commit
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      
+      - name: PHP syntax check
+        run: |
+          echo "Running PHP syntax check on all PHP files in repository..."
+          echo ""
+          
+          # Find all PHP files in repo (excluding .git, .github, docs)
+          php_files=$(find . -name "*.php" -type f \
+            -not -path "./.git/*" \
+            -not -path "./.github/*" \
+            -not -path "./docs/*" \
+            2>/dev/null || true)
+          
+          if [ -z "$php_files" ]; then
+            echo "No PHP files found to check"
+            exit 0
+          fi
+          
+          php_count=$(echo "$php_files" | wc -l | xargs)
+          echo "Checking $php_count PHP file(s)..."
+          echo ""
+          
+          # Check syntax of each PHP file
+          syntax_errors=0
+          while IFS= read -r file; do
+            if [ -n "$file" ]; then
+              if ! php -l "$file" > /dev/null 2>&1; then
+                echo "✗ Syntax error in: $file"
+                php -l "$file"
+                syntax_errors=$((syntax_errors + 1))
+              else
+                echo "✓ $file"
+              fi
+            fi
+          done <<< "$php_files"
+          
+          if [ $syntax_errors -gt 0 ]; then
+            echo ""
+            echo "❌ Found $syntax_errors PHP syntax error(s)"
+            exit 1
+          fi
+          
+          echo ""
+          echo "✅ All $php_count PHP file(s) passed syntax check"
+      
+      - name: Sync repository to WordPress root
+        run: |
+          echo "Syncing repository to $WORDPRESS_ROOT"
+          echo ""
+          
+          # Protected paths that must NEVER be written or deleted
+          PROTECTED_PATHS=(
+            # Configuration
+            "wp-config.php"
+            ".htaccess"
+            # User content and runtime data
+            "wp-content/uploads"
+            "wp-content/cache"
+            "wp-content/upgrade"
+            "wp-content/backup*"
+            "wp-content/wflogs"
+            # WordPress core (updated only via WordPress admin)
+            "wp-admin"
+            "wp-includes"
+            "index.php"
+            "wp-*.php"
+            "xmlrpc.php"
+            "license.txt"
+            "readme.html"
+            # Actions runner
+            "actions-runner"
+          )
+          
+          # Build rsync exclude options
+          rsync_opts=(
+            -av
+            --no-perms
+            --no-owner
+            --no-group
+            --chmod=D2775,F664
+            --exclude='.git/'
+            --exclude='.github/'
+            --exclude='README.md'
+            --exclude='AGENTS.md'
+            --exclude='docs/'
+            --exclude='.gitignore'
+            --exclude='.deploy*'
+          )
+          
+          # Add protected path exclusions
+          for protected in "${PROTECTED_PATHS[@]}"; do
+            rsync_opts+=(--exclude="$protected")
+          done
+          
+          echo "Rsync options:"
+          printf '  %s\n' "${rsync_opts[@]}"
+          echo ""
+          
+          # Execute rsync (WITHOUT --delete at this stage)
+          rsync "${rsync_opts[@]}" ./ "$WORDPRESS_ROOT/"
+          
+          echo ""
+          echo "✅ Repository synced to $WORDPRESS_ROOT"
+      
+      - name: Handle deleted files
+        id: deletions
+        run: |
+          echo "Checking for files deleted in this deployment..."
+          echo ""
+          
+          # Ensure state directory exists
+          mkdir -p $(dirname "$DEPLOY_STATE_FILE")
+          
+          # Determine previous commit
+          prev_commit=""
+          if [ -f "$DEPLOY_STATE_FILE" ]; then
+            prev_commit=$(cat "$DEPLOY_STATE_FILE")
+            echo "Previous deployed commit: $prev_commit"
+          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            prev_commit="${{ github.event.before }}"
+            echo "Using github.event.before: $prev_commit"
+          else
+            echo "ℹ️ No previous commit found (first deployment)"
+            echo "   Skipping deletion phase"
+            echo "deleted_count=0" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          
+          # Verify previous commit exists
+          if ! git cat-file -e "$prev_commit" 2>/dev/null; then
+            echo "⚠️ Previous commit $prev_commit not found in git history"
+            echo "   Skipping deletion phase"
+            echo "deleted_count=0" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          
+          current_commit="${{ github.sha }}"
+          echo "Current commit: $current_commit"
+          echo ""
+          
+          # Get list of deleted files
+          deleted_files=$(git diff --diff-filter=D --name-only "$prev_commit" "$current_commit" || true)
+          
+          if [ -z "$deleted_files" ]; then
+            echo "✓ No files were deleted between commits"
+            echo "deleted_count=0" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+          
+          echo "Files deleted in git:"
+          echo "$deleted_files" | sed 's/^/  - /'
+          echo ""
+          
+          # Protected paths that must NEVER be deleted
+          PROTECTED_PATTERNS=(
+            # Configuration
+            "wp-config.php"
+            ".htaccess"
+            # User content and runtime data
+            "wp-content/uploads/*"
+            "wp-content/cache/*"
+            "wp-content/upgrade/*"
+            "wp-content/backup*/*"
+            "wp-content/wflogs/*"
+            # WordPress core (updated only via WordPress admin)
+            "wp-admin/*"
+            "wp-includes/*"
+            "index.php"
+            "wp-*.php"
+            "xmlrpc.php"
+            "license.txt"
+            "readme.html"
+            # Actions runner
+            "actions-runner/*"
+          )
+          
+          # Filter out protected paths and delete remaining files
+          deleted_count=0
+          skipped_count=0
+          
+          while IFS= read -r deleted_file; do
+            if [ -z "$deleted_file" ]; then
+              continue
+            fi
+            
+            # Check if file matches any protected pattern
+            is_protected=false
+            for pattern in "${PROTECTED_PATTERNS[@]}"; do
+              if [[ "$deleted_file" == $pattern ]]; then
+                is_protected=true
+                break
+              fi
+            done
+            
+            # Skip documentation files (they're excluded from sync anyway)
+            case "$deleted_file" in
+              README.md|AGENTS.md|docs/*|.git*|.deploy*)
+                is_protected=true
+                ;;
+            esac
+            
+            target_file="$WORDPRESS_ROOT/$deleted_file"
+            
+            if [ "$is_protected" = true ]; then
+              echo "⊗ Skipped protected: $deleted_file"
+              skipped_count=$((skipped_count + 1))
+            elif [ -e "$target_file" ]; then
+              echo "🗑️  Deleting: $deleted_file"
+              rm -f "$target_file" || echo "   ⚠️ Failed to delete $target_file"
+              deleted_count=$((deleted_count + 1))
+            else
+              echo "ℹ️  Already gone: $deleted_file"
+            fi
+          done <<< "$deleted_files"
+          
+          echo ""
+          if [ $deleted_count -gt 0 ]; then
+            echo "✅ Deleted $deleted_count file(s) on server"
+          else
+            echo "✓ No files needed deletion"
+          fi
+          
+          if [ $skipped_count -gt 0 ]; then
+            echo "ℹ️  Skipped $skipped_count protected/excluded file(s)"
+          fi
+          
+          echo "deleted_count=$deleted_count" >> $GITHUB_OUTPUT
+      
+      - name: Save deployment state
+        if: success()
+        run: |
+          echo "Saving deployment state..."
+          mkdir -p $(dirname "$DEPLOY_STATE_FILE")
+          echo "${{ github.sha }}" > "$DEPLOY_STATE_FILE"
+          echo "✅ Saved commit SHA to $DEPLOY_STATE_FILE"
+      
+      - name: Smoke test
+        run: |
+          echo "Running smoke test on http://186.246.71.197/"
+          echo ""
+          
+          http_code=$(curl -s -o /dev/null -w "%{http_code}" http://186.246.71.197/ || echo "000")
+          
+          if [ "$http_code" = "200" ]; then
+            echo "✅ Site is responding with HTTP 200 OK"
+          else
+            echo "❌ Site returned HTTP $http_code (expected 200)"
+            exit 1
+          fi
+      
+      - name: Clear OPcache (optional)
+        continue-on-error: true
+        run: |
+          echo "Attempting to clear PHP OPcache..."
+          
+          # Try to clear OPcache via CLI (works if PHP CLI has OPcache enabled)
+          if php -r "if (function_exists('opcache_reset')) { opcache_reset(); echo 'OPcache cleared via CLI'; } else { echo 'OPcache not available in CLI'; exit(1); }" 2>/dev/null; then
+            echo "✅ OPcache cleared successfully"
+          else
+            echo "ℹ️ OPcache reset skipped (requires root or web server reload)"
+            echo "   To clear OPcache, ask your server admin to:"
+            echo "   - Create a web-accessible opcache-reset.php script"
+            echo "   - Or restart PHP-FPM: sudo systemctl restart php8.3-fpm"
+          fi
+      
+      - name: Deployment summary
+        if: success()
+        run: |
+          echo ""
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo "🎉 Deployment completed successfully!"
+          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+          echo ""
+          echo "Branch:        dev"
+          echo "Commit:        ${{ github.sha }}"
+          echo "Deployed to:   http://186.246.71.197/"
+          echo "Deleted files: ${{ steps.deletions.outputs.deleted_count }}"
+          echo ""
