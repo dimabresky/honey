@@ -1,0 +1,34 @@
+# WordPress core. This repo tracks wp-content (the theme and its bundled plugin zips).
+/wp-admin/
+/wp-includes/
+/index.php
+/license.txt
+/readme.html
+/wp-*.php
+/xmlrpc.php
+
+# Secrets and server config
+wp-config.php
+.htaccess
+
+# Generated content and caches
+/wp-content/uploads/
+/wp-content/cache/
+/wp-content/upgrade/
+/wp-content/backup*/
+/wp-content/blogs.dir/
+/wp-content/advanced-cache.php
+/wp-content/wp-cache-config.php
+/wp-content/debug.log
+
+# Logs and dumps
+*.log
+*.sql
+*.sqlite
+
+# OS and local deps
+.DS_Store
+node_modules/
+
+# NetBeans remote host lives in private.properties
+/nbproject/private/
