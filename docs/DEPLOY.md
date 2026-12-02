@@ -779,6 +779,41 @@ curl -I http://186.246.71.197/
 
 **Решение:** Проверьте логи workflow в GitHub Actions. Если rsync медленный, рассмотрите исключение больших статических ресурсов которые редко меняются.
 
+### Rsync Fails with "Operation not permitted" on Directory Times / Rsync падает с "Operation not permitted" при установке времени директорий
+
+**Cause:** The `runner` user writes via group permissions and does not own existing directories, so it cannot set directory modification times (mtimes).
+
+**Причина:** Пользователь `runner` пишет через групповые права и не владеет существующими директориями, поэтому не может устанавливать время модификации директорий (mtimes).
+
+**Error message / Сообщение об ошибке:**
+```
+rsync: [generator] failed to set times on "/var/www/html/wordpress/wp-content/themes/aperitif/...": Operation not permitted (1)
+```
+
+**Solution:** The workflow includes `-O` (`--omit-dir-times`) flag to skip setting directory times. If you see this error, ensure the workflow uses:
+
+**Решение:** Workflow включает флаг `-O` (`--omit-dir-times`) для пропуска установки времени директорий. Если вы видите эту ошибку, убедитесь что workflow использует:
+
+```bash
+rsync -a -O --no-owner --no-group --no-perms ...
+```
+
+Where:
+- `-O` = skip directory time preservation (prevents "Operation not permitted" errors)
+- `--no-owner` = don't try to preserve file owner
+- `--no-group` = don't try to preserve file group
+- `--no-perms` = don't try to preserve permissions (destination inherits from parent directory)
+
+Где:
+- `-O` = пропустить сохранение времени директорий (предотвращает ошибки "Operation not permitted")
+- `--no-owner` = не пытаться сохранить владельца файлов
+- `--no-group` = не пытаться сохранить группу файлов
+- `--no-perms` = не пытаться сохранить права (место назначения наследует от родительской директории)
+
+**This fix was applied in commit** (workflow already includes these flags).
+
+**Это исправление было применено в коммите** (workflow уже включает эти флаги).
+
 ---
 
 ## Monitoring Deployments / Мониторинг развёртываний

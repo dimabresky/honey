@@ -123,9 +123,12 @@ jobs:
           
           # Rsync WITHOUT --delete (files removed from git must be removed manually on server)
           # Excludes are ANCHORED with leading / to match only at root level
+          # -O (--omit-dir-times): don't set directory mtimes (runner can't when it doesn't own dirs)
           rsync -a \
+            -O \
             --no-owner \
             --no-group \
+            --no-perms \
             --exclude='/.git/' \
             --exclude='/.github/' \
             --exclude='/node_modules/' \
