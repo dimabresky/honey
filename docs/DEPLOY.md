@@ -112,6 +112,80 @@ This design allows mixing:
 - **Git-tracked plugins** — custom plugins you develop, committed to the repository
 - **Admin-installed plugins** — plugins installed via WordPress admin or Composer on the server
 
+**Custom Admin Pages**
+
+If you need to add custom admin pages to WordPress, **never edit files in `wp-admin/` directly** (it's protected and updated via WordPress core updates). Instead:
+
+✅ **Correct approach:** Create a custom plugin in `wp-content/plugins/my-custom-admin/` or `wp-content/mu-plugins/` and use WordPress hooks:
+
+```php
+<?php
+/**
+ * Plugin Name: Custom Admin Pages
+ * Description: Adds custom admin functionality
+ */
+
+add_action('admin_menu', function() {
+    add_menu_page(
+        'Custom Page',           // Page title
+        'Custom Menu',           // Menu title
+        'manage_options',        // Capability
+        'my-custom-page',        // Menu slug
+        'my_custom_page_html',   // Callback function
+        'dashicons-admin-generic', // Icon
+        20                       // Position
+    );
+});
+
+function my_custom_page_html() {
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+        <!-- Your custom admin page content -->
+    </div>
+    <?php
+}
+```
+
+Commit this plugin to git (`wp-content/plugins/my-custom-admin/` or `wp-content/mu-plugins/my-custom-admin.php`) and it will be deployed automatically.
+
+**Кастомные страницы админки**
+
+Если нужно добавить кастомные страницы в админку WordPress, **никогда не редактируйте файлы в `wp-admin/` напрямую** (эта директория защищена и обновляется через обновления ядра WordPress). Вместо этого:
+
+✅ **Правильный подход:** Создайте кастомный плагин в `wp-content/plugins/my-custom-admin/` или `wp-content/mu-plugins/` и используйте хуки WordPress:
+
+```php
+<?php
+/**
+ * Plugin Name: Custom Admin Pages
+ * Description: Добавляет кастомный функционал в админку
+ */
+
+add_action('admin_menu', function() {
+    add_menu_page(
+        'Кастомная страница',    // Заголовок страницы
+        'Кастомное меню',        // Название в меню
+        'manage_options',        // Capability
+        'my-custom-page',        // Слаг меню
+        'my_custom_page_html',   // Callback-функция
+        'dashicons-admin-generic', // Иконка
+        20                       // Позиция
+    );
+});
+
+function my_custom_page_html() {
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+        <!-- Содержимое вашей кастомной страницы -->
+    </div>
+    <?php
+}
+```
+
+Закоммитьте этот плагин в git (`wp-content/plugins/my-custom-admin/` или `wp-content/mu-plugins/my-custom-admin.php`) и он будет развёрнут автоматически.
+
 **Текущее содержимое:**
 - `wp-content/themes/aperitif/` — родительская тема Aperitif
 
@@ -212,6 +286,142 @@ SHA последнего развёрнутого коммита сохраня�
 
 **База данных:**
 - База данных WordPress никогда не трогается (контент, настройки, заказы, пользователи и т.д.)
+
+---
+
+## Development Conventions / Соглашения разработки
+
+### Where to Put Custom Code / Куда помещать кастомный код
+
+Follow these conventions to ensure your customizations are properly deployed and don't conflict with WordPress core updates:
+
+Следуйте этим соглашениям чтобы ваши кастомизации правильно развёртывались и не конфликтовали с обновлениями ядра WordPress:
+
+| What / Что | Where / Куда | Deployed / Развёртывается |
+|------------|--------------|---------------------------|
+| **Theme customizations** / Кастомизации темы | `wp-content/themes/aperitif-child/` | ✅ Yes |
+| **Custom plugins** / Кастомные плагины | `wp-content/plugins/my-plugin/` | ✅ Yes |
+| **Must-use plugins** / Must-use плагины | `wp-content/mu-plugins/` | ✅ Yes |
+| **Custom admin pages** / Кастомные страницы админки | Plugin with `add_menu_page()` | ✅ Yes |
+| **Custom admin functionality** / Кастомный функционал админки | Plugin with admin hooks | ✅ Yes |
+| **Static assets** / Статические ресурсы | `robots.txt`, `favicon.ico`, `.well-known/` | ✅ Yes |
+| **Core modifications** / Изменения в ядре | ❌ **NEVER edit wp-admin/, wp-includes/, wp-*.php** | ⛔ Protected |
+| **Configuration** / Конфигурация | ❌ **NEVER edit wp-config.php, .htaccess** | ⛔ Protected |
+
+### Custom Admin Pages / Кастомные страницы админки
+
+**❌ NEVER do this:**
+
+```php
+// DON'T edit wp-admin/index.php or other core files
+// НЕ редактируйте wp-admin/index.php или другие файлы ядра
+```
+
+**✅ ALWAYS do this:**
+
+Create a plugin in `wp-content/plugins/my-custom-admin/my-custom-admin.php` or `wp-content/mu-plugins/my-custom-admin.php`:
+
+Создайте плагин в `wp-content/plugins/my-custom-admin/my-custom-admin.php` или `wp-content/mu-plugins/my-custom-admin.php`:
+
+```php
+<?php
+/**
+ * Plugin Name: Custom Admin Pages
+ * Description: Adds custom admin functionality
+ * Version: 1.0.0
+ */
+
+// Add a top-level menu page
+add_action('admin_menu', function() {
+    add_menu_page(
+        'Custom Page',              // page_title
+        'Custom Menu',              // menu_title
+        'manage_options',           // capability
+        'my-custom-page',           // menu_slug
+        'my_custom_page_callback',  // callback
+        'dashicons-admin-generic',  // icon_url
+        20                          // position
+    );
+});
+
+function my_custom_page_callback() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+        <p>Your custom admin page content here.</p>
+    </div>
+    <?php
+}
+
+// Add a submenu page under Settings
+add_action('admin_menu', function() {
+    add_options_page(
+        'Custom Settings',          // page_title
+        'Custom Settings',          // menu_title
+        'manage_options',           // capability
+        'my-custom-settings',       // menu_slug
+        'my_custom_settings_callback' // callback
+    );
+});
+
+function my_custom_settings_callback() {
+    ?>
+    <div class="wrap">
+        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
+        <form method="post" action="options.php">
+            <?php
+            settings_fields('my_custom_settings_group');
+            do_settings_sections('my-custom-settings');
+            submit_button();
+            ?>
+        </form>
+    </div>
+    <?php
+}
+```
+
+**Benefits of this approach:**
+
+- **Git-tracked** — your custom admin pages are version-controlled
+- **Deployment-ready** — automatically deployed with the workflow
+- **Update-safe** — WordPress core updates won't overwrite your customizations
+- **Portable** — can be easily moved between environments
+
+**Преимущества этого подхода:**
+
+- **Git-отслеживаемый** — ваши кастомные страницы под версионным контролем
+- **Готов к развёртыванию** — автоматически развёртывается с workflow
+- **Безопасен при обновлениях** — обновления ядра WordPress не перезапишут ваши кастомизации
+- **Портативный** — легко переносится между окружениями
+
+### Must-Use Plugins (mu-plugins) / Must-Use плагины
+
+For site-critical functionality that must always be active, use `wp-content/mu-plugins/`:
+
+Для критичного для сайта функционала который должен быть всегда активен, используйте `wp-content/mu-plugins/`:
+
+```bash
+wp-content/mu-plugins/
+├── custom-redirects.php       # Simple single-file plugin
+├── site-tweaks.php            # Another single-file plugin
+└── advanced-plugin/           # Complex plugin in subdirectory
+    ├── advanced-plugin.php    # Loader (must be loaded manually)
+    └── includes/
+        └── class-handler.php
+```
+
+**Note:** Plugins in subdirectories of `mu-plugins/` are NOT auto-loaded. Create a loader:
+
+**Примечание:** Плагины в поддиректориях `mu-plugins/` НЕ загружаются автоматически. Создайте загрузчик:
+
+```php
+<?php
+// wp-content/mu-plugins/load-advanced-plugin.php
+require_once __DIR__ . '/advanced-plugin/advanced-plugin.php';
+```
 
 ---
 
