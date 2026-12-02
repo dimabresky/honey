@@ -1,40 +1,82 @@
-name: Deploy dev branch to staging
+name: Deploy Dev
 
 on:
-  push:
-    branches:
-      - dev
+  pull_request:
+    branches: [dev]
+    types: [closed]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-dev
+  group: dev-deploy
   cancel-in-progress: false
 
 jobs:
   deploy:
+    name: Deploy to dev
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true }}
     runs-on: self-hosted
     
-    env:
-      WORDPRESS_ROOT: /var/www/html/wordpress
-      DEPLOY_STATE_FILE: ~/.github-deploy-state/honey-dev-last-commit
-    
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: dev
-          fetch-depth: 0
+      - name: Clone or update dev repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO_DIR="/home/runner/honey-repo"
+          WEB_DIR="/var/www/html/wordpress"
+          REPO_SSH_URL="git@github.com:dimabresky/honey.git"
+          
+          # Test SSH access to GitHub
+          echo "Testing SSH authentication to github.com..."
+          ssh_output=$(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new git@github.com 2>&1 || true)
+          if ! grep -q "successfully authenticated" <<<"$ssh_output"; then
+            echo "ERROR: SSH authentication to github.com failed."
+            echo "SSH output: $ssh_output"
+            echo ""
+            echo "Please ensure the deploy key is configured for user runner:"
+            echo "  1. Generate key: ssh-keygen -t ed25519 -C 'honey-dev-deploy' -f ~/.ssh/honey_deploy_key"
+            echo "  2. Set permissions: chmod 600 ~/.ssh/honey_deploy_key ~/.ssh/honey_deploy_key.pub"
+            echo "  3. Add public key to GitHub: Repository Settings → Deploy keys → Add deploy key"
+            echo "     (paste contents of ~/.ssh/honey_deploy_key.pub, read-only access)"
+            echo "  4. Configure ~/.ssh/config:"
+            echo "     Host github.com"
+            echo "       HostName github.com"
+            echo "       User git"
+            echo "       IdentityFile ~/.ssh/honey_deploy_key"
+            echo "       IdentitiesOnly yes"
+            exit 1
+          fi
+          echo "SSH authentication successful."
+          
+          # First run: clone over SSH if missing
+          if [ ! -d "$REPO_DIR" ]; then
+            echo "Cloning repository for the first time over SSH..."
+            git clone --branch dev "$REPO_SSH_URL" "$REPO_DIR"
+          else
+            # Subsequent runs: ensure origin uses SSH, then fetch and pull
+            test -d "$REPO_DIR"
+            echo "Setting remote origin to SSH URL..."
+            git -C "$REPO_DIR" remote set-url origin "$REPO_SSH_URL"
+            git -C "$REPO_DIR" fetch origin dev
+            git -C "$REPO_DIR" checkout dev
+            git -C "$REPO_DIR" pull --ff-only origin dev
+          fi
+          
+          test -d "$WEB_DIR"
       
       - name: PHP syntax check
+        shell: bash
         run: |
-          echo "Running PHP syntax check on all PHP files in repository..."
-          echo ""
+          set -euo pipefail
+          REPO_DIR="/home/runner/honey-repo"
           
-          # Find all PHP files in repo (excluding .git, .github, docs)
-          php_files=$(find . -name "*.php" -type f \
-            -not -path "./.git/*" \
-            -not -path "./.github/*" \
-            -not -path "./docs/*" \
+          echo "Running PHP syntax check on all PHP files..."
+          
+          # Find all PHP files in repo (excluding .git, .github, docs, node_modules)
+          php_files=$(find "$REPO_DIR" -name "*.php" -type f \
+            -not -path "$REPO_DIR/.git/*" \
+            -not -path "$REPO_DIR/.github/*" \
+            -not -path "$REPO_DIR/docs/*" \
+            -not -path "$REPO_DIR/node_modules/*" \
             2>/dev/null || true)
           
           if [ -z "$php_files" ]; then
@@ -69,198 +111,50 @@ jobs:
           echo ""
           echo "✅ All $php_count PHP file(s) passed syntax check"
       
-      - name: Sync repository to WordPress root
+      - name: Copy files to WordPress root
+        shell: bash
         run: |
-          echo "Syncing repository to $WORDPRESS_ROOT"
+          set -euo pipefail
+          REPO_DIR="/home/runner/honey-repo"
+          WEB_DIR="/var/www/html/wordpress"
+          
+          echo "Syncing files from $REPO_DIR to $WEB_DIR..."
           echo ""
           
-          # Build rsync exclude options with ANCHORED patterns (leading /)
-          # Without leading /, rsync matches at ANY depth (e.g. "index.php" skips theme index.php)
-          rsync_opts=(
-            -av
-            --no-perms
-            --no-owner
-            --no-group
-            --chmod=D2775,F664
-            # Repository metadata (never deploy)
-            --exclude='/.git/'
-            --exclude='/.github/'
-            --exclude='/README.md'
-            --exclude='/AGENTS.md'
-            --exclude='/docs/'
-            --exclude='/.gitignore'
-            --exclude='/.deploy*'
-            # Configuration (protected)
-            --exclude='/wp-config.php'
-            --exclude='/.htaccess'
-            # User content and runtime data (protected)
-            --exclude='/wp-content/uploads/'
-            --exclude='/wp-content/cache/'
-            --exclude='/wp-content/upgrade/'
-            --exclude='/wp-content/backup*/'
-            --exclude='/wp-content/wflogs/'
-            # WordPress core (protected, updated only via WordPress admin)
-            --exclude='/wp-admin/'
-            --exclude='/wp-includes/'
-            --exclude='/index.php'
-            --exclude='/wp-*.php'
-            --exclude='/xmlrpc.php'
-            --exclude='/license.txt'
-            --exclude='/readme.html'
-            # Actions runner (protected)
-            --exclude='/actions-runner/'
-          )
-          
-          echo "Rsync options:"
-          printf '  %s\n' "${rsync_opts[@]}"
-          echo ""
-          
-          # Execute rsync (WITHOUT --delete at this stage)
-          rsync "${rsync_opts[@]}" ./ "$WORDPRESS_ROOT/"
+          # Rsync WITHOUT --delete (files removed from git must be removed manually on server)
+          # Excludes are ANCHORED with leading / to match only at root level
+          rsync -a \
+            --no-owner \
+            --no-group \
+            --exclude='/.git/' \
+            --exclude='/.github/' \
+            --exclude='/node_modules/' \
+            --exclude='/.gitignore' \
+            --exclude='/README.md' \
+            --exclude='/AGENTS.md' \
+            --exclude='/docs/' \
+            --exclude='/wp-config.php' \
+            --exclude='/.htaccess' \
+            --exclude='/wp-content/uploads/' \
+            --exclude='/wp-content/cache/' \
+            --exclude='/wp-content/upgrade/' \
+            --exclude='/wp-admin/' \
+            --exclude='/wp-includes/' \
+            --exclude='/index.php' \
+            --exclude='/wp-*.php' \
+            --exclude='/xmlrpc.php' \
+            --exclude='/license.txt' \
+            --exclude='/readme.html' \
+            --exclude='/actions-runner/' \
+            "$REPO_DIR/" "$WEB_DIR/"
           
           echo ""
-          echo "✅ Repository synced to $WORDPRESS_ROOT"
-      
-      - name: Handle deleted files
-        id: deletions
-        run: |
-          echo "Checking for files deleted in this deployment..."
-          echo ""
-          
-          # Ensure state directory exists
-          mkdir -p $(dirname "$DEPLOY_STATE_FILE")
-          
-          # Determine previous commit
-          prev_commit=""
-          if [ -f "$DEPLOY_STATE_FILE" ]; then
-            prev_commit=$(cat "$DEPLOY_STATE_FILE")
-            echo "Previous deployed commit: $prev_commit"
-          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            prev_commit="${{ github.event.before }}"
-            echo "Using github.event.before: $prev_commit"
-          else
-            echo "ℹ️ No previous commit found (first deployment)"
-            echo "   Skipping deletion phase"
-            echo "deleted_count=0" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          # Verify previous commit exists
-          if ! git cat-file -e "$prev_commit" 2>/dev/null; then
-            echo "⚠️ Previous commit $prev_commit not found in git history"
-            echo "   Skipping deletion phase"
-            echo "deleted_count=0" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          current_commit="${{ github.sha }}"
-          echo "Current commit: $current_commit"
-          echo ""
-          
-          # Get list of deleted files
-          deleted_files=$(git diff --diff-filter=D --name-only "$prev_commit" "$current_commit" || true)
-          
-          if [ -z "$deleted_files" ]; then
-            echo "✓ No files were deleted between commits"
-            echo "deleted_count=0" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-          
-          echo "Files deleted in git:"
-          echo "$deleted_files" | sed 's/^/  - /'
-          echo ""
-          
-          # Check if a file should be protected from deletion
-          # Uses anchored patterns: root files must NOT contain slash, paths use full prefix
-          is_protected_file() {
-            local file="$1"
-            
-            # Root-level protected files (no slash in path)
-            case "$file" in
-              wp-config.php|.htaccess|index.php|xmlrpc.php|license.txt|readme.html)
-                [[ "$file" != */* ]] && return 0
-                ;;
-            esac
-            
-            # Root wp-*.php files (but not nested ones like wp-content/themes/x/wp-foo.php)
-            if [[ "$file" == wp-*.php && "$file" != */* ]]; then
-              return 0
-            fi
-            
-            # Protected directories and their contents
-            case "$file" in
-              wp-content/uploads/*|wp-content/cache/*|wp-content/upgrade/*|wp-content/backup*/*|wp-content/wflogs/*)
-                return 0
-                ;;
-              wp-admin/*|wp-includes/*|actions-runner/*)
-                return 0
-                ;;
-            esac
-            
-            # Repository metadata (excluded from sync)
-            case "$file" in
-              README.md|AGENTS.md|.gitignore|.deploy*)
-                [[ "$file" != */* ]] && return 0
-                ;;
-              docs/*)
-                return 0
-                ;;
-              .git/*|.github/*)
-                return 0
-                ;;
-            esac
-            
-            return 1
-          }
-          
-          # Filter out protected paths and delete remaining files
-          deleted_count=0
-          skipped_count=0
-          
-          while IFS= read -r deleted_file; do
-            if [ -z "$deleted_file" ]; then
-              continue
-            fi
-            
-            target_file="$WORDPRESS_ROOT/$deleted_file"
-            
-            if is_protected_file "$deleted_file"; then
-              echo "⊗ Skipped protected: $deleted_file"
-              skipped_count=$((skipped_count + 1))
-            elif [ -e "$target_file" ]; then
-              echo "🗑️  Deleting: $deleted_file"
-              rm -f "$target_file" || echo "   ⚠️ Failed to delete $target_file"
-              deleted_count=$((deleted_count + 1))
-            else
-              echo "ℹ️  Already gone: $deleted_file"
-            fi
-          done <<< "$deleted_files"
-          
-          echo ""
-          if [ $deleted_count -gt 0 ]; then
-            echo "✅ Deleted $deleted_count file(s) on server"
-          else
-            echo "✓ No files needed deletion"
-          fi
-          
-          if [ $skipped_count -gt 0 ]; then
-            echo "ℹ️  Skipped $skipped_count protected/excluded file(s)"
-          fi
-          
-          echo "deleted_count=$deleted_count" >> $GITHUB_OUTPUT
-      
-      - name: Save deployment state
-        if: success()
-        run: |
-          echo "Saving deployment state..."
-          mkdir -p $(dirname "$DEPLOY_STATE_FILE")
-          echo "${{ github.sha }}" > "$DEPLOY_STATE_FILE"
-          echo "✅ Saved commit SHA to $DEPLOY_STATE_FILE"
+          echo "✅ Files synced to $WEB_DIR"
       
       - name: Smoke test
+        shell: bash
         run: |
           echo "Running smoke test on http://186.246.71.197/"
-          echo ""
           
           http_code=$(curl -s -o /dev/null -w "%{http_code}" http://186.246.71.197/ || echo "000")
           
@@ -270,32 +164,3 @@ jobs:
             echo "❌ Site returned HTTP $http_code (expected 200)"
             exit 1
           fi
-      
-      - name: Clear OPcache (optional)
-        continue-on-error: true
-        run: |
-          echo "Attempting to clear PHP OPcache..."
-          
-          # Try to clear OPcache via CLI (works if PHP CLI has OPcache enabled)
-          if php -r "if (function_exists('opcache_reset')) { opcache_reset(); echo 'OPcache cleared via CLI'; } else { echo 'OPcache not available in CLI'; exit(1); }" 2>/dev/null; then
-            echo "✅ OPcache cleared successfully"
-          else
-            echo "ℹ️ OPcache reset skipped (requires root or web server reload)"
-            echo "   To clear OPcache, ask your server admin to:"
-            echo "   - Create a web-accessible opcache-reset.php script"
-            echo "   - Or restart PHP-FPM: sudo systemctl restart php8.3-fpm"
-          fi
-      
-      - name: Deployment summary
-        if: success()
-        run: |
-          echo ""
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "🎉 Deployment completed successfully!"
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo ""
-          echo "Branch:        dev"
-          echo "Commit:        ${{ github.sha }}"
-          echo "Deployed to:   http://186.246.71.197/"
-          echo "Deleted files: ${{ steps.deletions.outputs.deleted_count }}"
-          echo ""

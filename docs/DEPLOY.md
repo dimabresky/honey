@@ -51,29 +51,23 @@ The deployment workflow (`.github/workflows/deploy-dev.yml`) runs automatically 
 
 Workflow развёртывания (`.github/workflows/deploy-dev.yml`) запускается автоматически когда:
 
-- **Push to `dev` branch** — any commit pushed to the `dev` branch triggers deployment
+- **Pull request merged into `dev`** — when a PR targeting `dev` is merged, deployment runs automatically
 - **Manual trigger** — via GitHub Actions UI (workflow_dispatch)
 
-- **Push в ветку `dev`** — любой коммит в ветку `dev` запускает развёртывание
+- **Pull request слит в `dev`** — когда PR в ветку `dev` сливается, развёртывание запускается автоматически
 - **Ручной запуск** — через интерфейс GitHub Actions (workflow_dispatch)
 
 ### Deployment Steps / Шаги развёртывания
 
-1. **Checkout** — checks out the `dev` branch on the self-hosted runner with full git history
+1. **Clone or Update Repository** — maintains a persistent git checkout in `/home/runner/honey-repo`, clones on first run or pulls latest changes on subsequent runs (uses SSH with deploy key)
 2. **PHP Syntax Check** — validates all PHP files in the repository for syntax errors (fails fast if errors found)
-3. **Sync Repository** — syncs the entire repository to `/var/www/html/wordpress/` using rsync (WITHOUT global --delete)
-4. **Handle Deleted Files** — detects files deleted in git between the previous and current deployment, and removes them from the server (respecting protected paths)
-5. **Save State** — saves the current commit SHA for the next deployment's deletion detection
-6. **Smoke Test** — verifies that `http://186.246.71.197/` returns HTTP 200 OK
-7. **OPcache Clear** (optional) — attempts to clear PHP OPcache (skips if not possible without root)
+3. **Copy Files** — syncs repository to `/var/www/html/wordpress/` using rsync (WITHOUT --delete, so files removed from git must be removed manually on the server)
+4. **Smoke Test** — verifies that `http://186.246.71.197/` returns HTTP 200 OK
 
-1. **Checkout** — делает checkout ветки `dev` на self-hosted runner с полной git-историей
+1. **Клонирование или обновление репозитория** — поддерживает постоянный git-чекаут в `/home/runner/honey-repo`, клонирует при первом запуске или подтягивает последние изменения при последующих (использует SSH с deploy key)
 2. **Проверка синтаксиса PHP** — проверяет все PHP-файлы в репозитории на синтаксические ошибки (останавливается при ошибках)
-3. **Синхронизация репозитория** — синхронизирует весь репозиторий в `/var/www/html/wordpress/` через rsync (БЕЗ глобального --delete)
-4. **Обработка удалённых файлов** — определяет файлы удалённые в git между предыдущим и текущим развёртыванием и удаляет их с сервера (соблюдая защищённые пути)
-5. **Сохранение состояния** — сохраняет SHA текущего коммита для определения удалений в следующем развёртывании
-6. **Smoke-тест** — проверяет что `http://186.246.71.197/` возвращает HTTP 200 OK
-7. **Очистка OPcache** (опционально) — пытается очистить PHP OPcache (пропускается если невозможно без root)
+3. **Копирование файлов** — синхронизирует репозиторий в `/var/www/html/wordpress/` через rsync (БЕЗ --delete, поэтому файлы удалённые из git должны удаляться вручную на сервере)
+4. **Smoke-тест** — проверяет что `http://186.246.71.197/` возвращает HTTP 200 OK
 
 ### What Gets Deployed / Что развёртывается
 
@@ -207,29 +201,33 @@ function my_custom_page_html() {
 - **Git-отслеживаемые плагины** — кастомные плагины которые вы разрабатываете, закоммиченные в репозиторий
 - **Admin-установленные плагины** — плагины установленные через админку WordPress или Composer на сервере
 
-### Smart Deletion Tracking / Умное отслеживание удалений
+### File Deletion Policy / Политика удаления файлов
 
-**The workflow does NOT use `rsync --delete` globally** (which would wipe WordPress core and admin-installed plugins). Instead:
+**The workflow does NOT use `rsync --delete`** — it only adds and updates files. Files removed from git remain on the server and must be removed manually.
 
-**Workflow НЕ использует `rsync --delete` глобально** (что удалило бы ядро WordPress и плагины установленные через админку). Вместо этого:
+**Workflow НЕ использует `rsync --delete`** — он только добавляет и обновляет файлы. Файлы удалённые из git остаются на сервере и должны удаляться вручную.
 
-1. **Syncs new/modified files** — rsync copies all files from repo to server (overwriting existing)
-2. **Tracks deletions in git** — compares current commit with previous deployment: `git diff --diff-filter=D --name-only <prev>..<current>`
-3. **Deletes only git-deleted files** — removes from server only files that were deleted in git
-4. **Protects critical paths** — never deletes protected files even if removed from git
+**Why this approach:**
 
-1. **Синхронизирует новые/изменённые файлы** — rsync копирует все файлы из репо на сервер (перезаписывая существующие)
-2. **Отслеживает удаления в git** — сравнивает текущий коммит с предыдущим развёртыванием: `git diff --diff-filter=D --name-only <prev>..<current>`
-3. **Удаляет только git-удалённые файлы** — удаляет с сервера только файлы которые были удалены в git
-4. **Защищает критичные пути** — никогда не удаляет защищённые файлы даже если удалены из git
+- **Safety first** — prevents accidental deletion of WordPress core, admin-installed plugins, or uploaded content
+- **Explicit control** — file removal is a deliberate admin action, not an automatic side effect
+- **Same as belvebcorp** — mirrors the deployment strategy used in the owner's other repositories
 
-**Deployment state storage:**
+**Почему такой подход:**
 
-The last deployed commit SHA is saved in `~/.github-deploy-state/honey-dev-last-commit` (outside the web root). On first deployment, no deletions are performed.
+- **Безопасность прежде всего** — предотвращает случайное удаление ядра WordPress, плагинов установленных через админку или загруженного контента
+- **Явный контроль** — удаление файлов это осознанное действие администратора, а не автоматический побочный эффект
+- **Как в belvebcorp** — отражает стратегию развёртывания используемую в других репозиториях владельца
 
-**Хранение состояния развёртывания:**
+**To remove a file from the server:**
 
-SHA последнего развёрнутого коммита сохраняется в `~/.github-deploy-state/honey-dev-last-commit` (вне web root). При первом развёртывании удаления не выполняются.
+1. Remove it from git and merge the PR
+2. Manually delete it on the server: `rm /var/www/html/wordpress/path/to/file`
+
+**Чтобы удалить файл с сервера:**
+
+1. Удалите его из git и слейте PR
+2. Вручную удалите его на сервере: `rm /var/www/html/wordpress/path/to/file`
 
 ### What Is Never Touched / Что никогда не трогается
 
@@ -438,40 +436,92 @@ require_once __DIR__ . '/advanced-plugin/advanced-plugin.php';
 
 ### One-Time Setup Commands / Команды однократной настройки
 
-The following commands should be run by a server administrator with sudo access **once** to allow the `runner` user to write to the WordPress theme directory.
+The following commands should be run by a server administrator with sudo access **once** to configure SSH deploy key and file permissions for the `runner` user.
 
-Следующие команды должны быть выполнены администратором сервера с sudo-доступом **один раз**, чтобы позволить пользователю `runner` записывать в директорию тем WordPress.
+Следующие команды должны быть выполнены администратором сервера с sudo-доступом **один раз** для настройки SSH deploy key и прав доступа для пользователя `runner`.
+
+### Step 1: Configure SSH Deploy Key / Шаг 1: Настроить SSH Deploy Key
+
+```bash
+# As user 'runner'
+# От пользователя 'runner'
+sudo -u runner bash << 'EOF'
+# Generate SSH key pair
+# Генерация пары SSH-ключей
+ssh-keygen -t ed25519 -C "honey-dev-deploy" -f ~/.ssh/honey_deploy_key -N ""
+
+# Set permissions
+# Установка прав
+chmod 600 ~/.ssh/honey_deploy_key ~/.ssh/honey_deploy_key.pub
+
+# Configure SSH to use this key for GitHub
+# Настройка SSH для использования этого ключа для GitHub
+mkdir -p ~/.ssh
+cat >> ~/.ssh/config << 'SSHCONFIG'
+
+Host github.com
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/honey_deploy_key
+  IdentitiesOnly yes
+SSHCONFIG
+
+chmod 600 ~/.ssh/config
+
+# Display public key to add to GitHub
+# Показать публичный ключ для добавления в GitHub
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "Add this public key to GitHub Deploy Keys:"
+echo "Добавьте этот публичный ключ в GitHub Deploy Keys:"
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+cat ~/.ssh/honey_deploy_key.pub
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo ""
+echo "Steps / Шаги:"
+echo "1. Go to: https://github.com/dimabresky/honey/settings/keys"
+echo "2. Click 'Add deploy key' / Нажмите 'Add deploy key'"
+echo "3. Title: honey-dev-deploy"
+echo "4. Key: paste the above public key / Ключ: вставьте публичный ключ выше"
+echo "5. ✅ Check 'Allow write access' is OFF (read-only) / Снимите галочку 'Allow write access' (только чтение)"
+echo ""
+EOF
+
+# Test SSH authentication (run after adding key to GitHub)
+# Тестирование SSH-аутентификации (запустить после добавления ключа в GitHub)
+echo ""
+echo "After adding the key to GitHub, test authentication:"
+echo "После добавления ключа в GitHub, протестируйте аутентификацию:"
+echo "sudo -u runner ssh -T git@github.com"
+```
+
+### Step 2: Configure File Permissions / Шаг 2: Настроить права доступа
 
 ```bash
 # 1. Add runner user to www-data group
 # Добавить пользователя runner в группу www-data
 sudo usermod -aG www-data runner
 
-# 2. Set group ownership and permissions for wp-content (excluding uploads)
-# Установить групповое владение и права для wp-content (исключая uploads)
+# 2. Set group ownership and permissions for wp-content
+# Установить групповое владение и права для wp-content
 sudo chgrp -R www-data /var/www/html/wordpress/wp-content
 sudo chmod -R g+w /var/www/html/wordpress/wp-content
 
-# 3. Protect wp-content/uploads (don't change ownership/permissions)
-# Защитить wp-content/uploads (не менять владение/права)
-# Note: uploads should remain owned by www-data:www-data with existing permissions
-# Примечание: uploads должен оставаться в собственности www-data:www-data с существующими правами
-
-# 4. Set setgid bit on wp-content directories so new files inherit group
+# 3. Set setgid bit on wp-content directories so new files inherit group
 # Установить setgid бит на директориях wp-content чтобы новые файлы наследовали группу
 sudo find /var/www/html/wordpress/wp-content -type d -exec chmod g+s {} \;
 
-# 5. Allow runner to write root-level files that may be deployed (robots.txt, etc.)
+# 4. Allow runner to write root-level files that may be deployed (robots.txt, etc.)
 # Разрешить runner писать файлы в корне которые могут быть развёрнуты (robots.txt и т.д.)
 sudo chgrp www-data /var/www/html/wordpress
 sudo chmod g+w /var/www/html/wordpress
 
-# 6. Ensure wp-config.php is NOT writable by runner (security)
+# 5. Ensure wp-config.php is NOT writable by runner (security)
 # Убедиться что wp-config.php НЕ записываем runner-ом (безопасность)
 sudo chown root:www-data /var/www/html/wordpress/wp-config.php
 sudo chmod 640 /var/www/html/wordpress/wp-config.php
 
-# 7. Restart runner service to apply group membership
+# 6. Restart runner service to apply group membership
 # Перезапустить сервис runner чтобы применить членство в группе
 # Find service name / Найти имя сервиса:
 systemctl list-units --type=service | grep actions.runner
@@ -479,7 +529,7 @@ systemctl list-units --type=service | grep actions.runner
 # Restart (replace * with actual name) / Перезапустить (замените * на фактическое имя):
 sudo systemctl restart actions.runner.dimabresky-honey.*.service
 
-# 8. Verify runner can write to deployable paths
+# 7. Verify runner can write to deployable paths
 # Проверить что runner может писать в развёртываемые пути
 sudo -u runner touch /var/www/html/wordpress/wp-content/themes/test-write && \
   sudo -u runner rm /var/www/html/wordpress/wp-content/themes/test-write && \
@@ -491,7 +541,7 @@ sudo -u runner touch /var/www/html/wordpress/test-write && \
   echo "✅ Runner can write to WordPress root" || \
   echo "❌ Runner cannot write to WordPress root"
 
-# 9. Verify wp-config.php is NOT writable by runner (should fail)
+# 8. Verify wp-config.php is NOT writable by runner (should fail)
 # Проверить что wp-config.php НЕ записываем runner-ом (должно упасть)
 sudo -u runner touch /var/www/html/wordpress/wp-config.php 2>&1 | grep -q "Permission denied" && \
   echo "✅ wp-config.php is protected from runner" || \
