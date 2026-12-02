@@ -1,0 +1,113 @@
+1.6.1
+- Updated Revolution Slider to 6.7.51
+- Updated Aperitif Core to 1.6
+- Improved pagination helper functions
+- Minor fixes
+
+1.6
+- Added readme.txt
+- Added WPML config file
+- Updated Qode Framework to 1.2.6
+- Updated Revolution Slider to 6.7.40
+- Updated WPBakery Page Builder to 8.7.2
+- Updated Aperitif Core to 1.5
+- Updated Aperitif Membership to 1.1
+- Updated FontAwesome icons pack to 6.6
+- Updated Search template helper functions
+- Improved theme's security
+- Improved Google Map API compatibility
+- Improved PHP 8.3 compatibility
+- Improved pagination helper functions
+- Improved back to top scrolling
+- Fixed Facebook social login functionality
+- Fixed Google social login functionality
+- Fixed translation loading
+- Minor fixes
+
+1.5
+- Added WordPress 6.5.5 compatibility
+- Added WooCommerce 9.1.2 compatibility
+- Added Qode Wishlist for WooCommerce compatibility
+- Added Qode Quick View for WooCommerce compatibility
+- Updated Qode Framework plugin to 1.2.3
+- Updated WPBakery Page Builder to 7.7.2
+- Updated Revolution Slider plugin to 6.7.15
+- Updated Aperitif Core plugin to 1.4
+- Updated Aperitif Membership plugin to 1.0.4
+- Improved PHP 8.2 compatibility
+- Improved Calendar Events 6 compatibility
+
+1.4
+- Added WordPress 6.2.2 compatibility
+- Added WooCommerce 7.8.2 compatibility
+- Added aperitif_validate_pagination_data helper function
+- Added Qi Addons plugin as recommended
+- Added Qi Blocks plugin as recommended
+- Updated Revolution Slider plugin to 6.6.14
+- Updated WPBakery Visual Composer plugin to 6.13
+- Updated Aperitif Core plugin to 1.3
+- Updated Aperitif Membership plugin to 1.0.3
+- Updated Qode Framework plugin to 1.2.2
+- Updated Swiper script to 8.4.5
+- Improved Google Maps API with callback function
+- Improved Instagram list shortcode
+- Fixed potential security vulnerability for theme
+- Fixed Product List Slider custom responsive layout option
+- Fixed disabled Google Fonts loading if global option (Enable Google Fonts) is set to No
+
+1.3.1
+- Updated Aperitif Core plugin to 1.2.3
+- Updated Aperitif Membership plugin to 1.0.2
+- Improved Login popup layout
+- Fixed New and Sale product marks overlapping
+
+1.3
+- Added WordPress 5.8.1 compatibility
+- Added WooCommerce 5.7 compatibility
+- Updated Revolution Slider plugin to 6.5.8
+- Updated WPBakery Visual Composer plugin to 6.7.0
+- Updated Aperitif Core to 1.2.2
+- Updated Qode Framework plugin to 1.1.6
+- Fixed widgets dependency WP 5.8
+- Fixed creation of the Custom Sidebars in new Widgets layout
+- Fixed product single lightbox
+
+1.2.1
+- Updated Aperitif Core plugin to 1.2.1
+- Improved theme registration - code already used case
+- Improved theme registration to block Shortcodes and CPT loading if the theme is not registered
+
+1.2
+- Added Custom Post Type show_in_rest parameter
+- Added WordPress 5.7 compatibility
+- Added WooCommerce 5.3.0 compatibility
+- Added WooCommerce Single options for Magnific Popup
+- Updated Aperitif Core plugin to 1.2
+- Updated Aperitif Membership plugin to 1.0.1
+- Updated Qode Framework plugin to 1.1.5
+- Updated Revolution Slider plugin to 6.4.11
+- Updated WPBakery Visual Composer plugin to 6.6.0
+- Improved icon field type for Widgets module
+- Improved theme registration functionality
+- Improved PHP 8 compatibility
+- Improved select box dependency for tabbed options
+- Fixed shortcode options when value is zero
+- Fixed the issue with additional taxonomy params in Product list query option
+- Fixed the issue with additional taxonomy params in Reservation Menu list query option
+- Fixed Event Calendar styles issue
+- Improved general theme options
+- Improved options for Boxed layout in page options
+
+1.1
+- Added WordPress 5.5 compatibility
+- Added WooCommerce 4.4.1 compatibility
+- Updated Aperitif Core plugin to 1.1
+- Updated Qode Framework plugin to 1.1.3
+- Updated Revolution Slider plugin to 6.2.22
+- Updated WPBakery Visual Composer plugin to 6.3.0
+- Improved standard pagination
+- Fixed image gallery custom link image action
+- Fixed working hours shortcode translation
+
+1.0.1
+- Improved theme functionality

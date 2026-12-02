@@ -1,0 +1,565 @@
+<wpml-config>
+	<custom-types>
+		<custom-type translate="1">clients</custom-type>
+		<custom-type translate="1">restaurant-menu</custom-type>
+		<custom-type translate="1">testimonials</custom-type>
+	</custom-types>
+	<taxonomies>
+		<taxonomy translate="1">clients-category</taxonomy>
+		<taxonomy translate="1">restaurant-menu-category</taxonomy>
+		<taxonomy translate="1">testimonials-category</taxonomy>
+	</taxonomies>
+	<custom-fields>
+		<custom-field action="translate" translate_link_target="1">qodef_post_format_video_url</custom-field>
+		<custom-field action="translate" translate_link_target="1">qodef_post_format_audio_url</custom-field>
+		<custom-field action="translate" translate_link_target="1">qodef_post_format_link</custom-field>
+		<custom-field action="translate">qodef_post_format_link_text</custom-field>
+		<custom-field action="translate">qodef_post_format_quote_author</custom-field>
+		<custom-field action="translate">qodef_post_format_quote_author_position</custom-field>
+		<custom-field action="translate">qodef_page_title_subtitle</custom-field>
+		<custom-field action="translate" translate_link_target="1">qodef_client_link</custom-field>
+		<custom-field action="translate">qodef_restaurant_menu_item_price</custom-field>
+		<custom-field action="translate">qodef_restaurant_menu_item_description</custom-field>
+		<custom-field action="translate">qodef_testimonials_title</custom-field>
+		<custom-field action="translate">qodef_testimonials_text</custom-field>
+		<custom-field action="translate">qodef_testimonials_author</custom-field>
+		<custom-field action="translate">qodef_testimonials_author_job</custom-field>
+		<custom-field action="translate">qodef_post_format_quote_text</custom-field>
+		<custom-field action="copy">qodef_blog_list_image</custom-field>
+		<custom-field action="copy">qodef_post_format_gallery_images</custom-field>
+		<custom-field action="copy">qodef_page_background_image</custom-field>
+		<custom-field action="copy">qodef_passepartout_image</custom-field>
+		<custom-field action="copy">qodef_footer_area_background_pattern</custom-field>
+		<custom-field action="copy">qodef_top_footer_area_background_image</custom-field>
+		<custom-field action="copy">qodef_bottom_footer_area_background_image</custom-field>
+		<custom-field action="copy">qodef_logo_main</custom-field>
+		<custom-field action="copy">qodef_logo_dark</custom-field>
+		<custom-field action="copy">qodef_logo_light</custom-field>
+		<custom-field action="copy">qodef_mobile_logo_main</custom-field>
+		<custom-field action="copy">qodef_page_title_background_image</custom-field>
+		<custom-field action="copy">qodef_logo_image</custom-field>
+		<custom-field action="copy">qodef_logo_hover_image</custom-field>
+		<custom-field action="copy">qodef_product_list_image</custom-field>
+	</custom-fields>
+	<admin-texts>
+		<key name="aperitif_core_options">
+			<key name="qodef_age_verification_popup_title" />
+			<key name="qodef_age_verification_popup_subtitle" />
+			<key name="qodef_age_verification_popup_note" />
+			<key name="qodef_age_verification_popup_link" />
+			<key name="qodef_search_page_excerpt_number_of_characters" />
+			<key name="qodef_blog_list_excerpt_number_of_characters" />
+			<key name="qodef_twitter_via" />
+			<key name="qodef_subscribe_popup_title" />
+			<key name="qodef_subscribe_popup_subtitle" />
+			<key name="qodef_404_page_title" />
+			<key name="qodef_404_page_text" />
+			<key name="qodef_404_page_button_text" />
+			<key name="qodef_working_hours_monday" />
+			<key name="qodef_working_hours_tuesday" />
+			<key name="qodef_working_hours_wednesday" />
+			<key name="qodef_working_hours_thursday" />
+			<key name="qodef_working_hours_friday" />
+			<key name="qodef_working_hours_saturday" />
+			<key name="qodef_working_hours_sunday" />
+			<key name="qodef_working_hours_special_text" />
+			<key name="qodef_page_background_image" />
+			<key name="qodef_passepartout_image" />
+			<key name="qodef_logo_main" />
+			<key name="qodef_logo_dark" />
+			<key name="qodef_logo_light" />
+			<key name="qodef_mobile_logo_main" />
+			<key name="qodef_nav_menu_background_image" />
+			<key name="qodef_age_verification_popup_background_image" />
+			<key name="qodef_standard_mobile_header_background_image" />
+			<key name="qodef_fullscreen_menu_background_image" />
+			<key name="qodef_page_title_background_image" />
+			<key name="qodef_footer_area_background_pattern" />
+			<key name="qodef_top_footer_area_background_image" />
+			<key name="qodef_bottom_footer_area_background_image" />
+			<key name="qodef_side_area_background_image" />
+			<key name="qodef_subscribe_popup_background_image" />
+			<key name="qodef_404_page_background_image" />
+			<key name="qodef_404_page_above_title_image" />
+		</key>
+	</admin-texts>
+	<custom-widgets>
+		<widget name="aperitif_core_blog_list">
+			<fields>
+				<field>widget_title</field>
+				<field>post_ids</field>
+				<field>tax_slug</field>
+				<field>tax__in</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_contact_form_7">
+			<fields>
+				<field>widget_title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_custom_font">
+			<fields>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_icon_list_item">
+			<fields>
+				<field>link</field>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_icon">
+			<fields>
+				<field>link</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_social_share">
+			<fields>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_author_info">
+			<fields>
+				<field>author_username</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_working_hours_list">
+			<fields>
+				<field>widget_title</field>
+			</fields>
+		</widget>
+	</custom-widgets>
+	<shortcodes>
+		<shortcode>
+			<tag>aperitif_core_icon</tag>
+			<attributes>
+				<attribute>link</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_button</tag>
+			<attributes>
+				<attribute>text</attribute>
+				<attribute>link</attribute>
+				<attribute>input_name</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_reservation_form</tag>
+			<attributes>
+				<attribute>open_table_id</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_accordion_child</tag>
+			<attributes>
+				<attribute>title</attribute>
+				<attribute>layout</attribute>
+			</attributes>
+			<content />
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_banner</tag>
+			<attributes>
+				<attribute>link_url</attribute>
+				<attribute>title</attribute>
+				<attribute>subtitle</attribute>
+				<attribute>text_field</attribute>
+				<attribute>text</attribute>
+				<attribute>input_name</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_call_to_action</tag>
+			<attributes>
+				<attribute>content</attribute>
+				<attribute>text</attribute>
+				<attribute>link</attribute>
+				<attribute>input_name</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_countdown</tag>
+			<attributes>
+				<attribute>date_hour</attribute>
+				<attribute>date_minute</attribute>
+				<attribute>week_label</attribute>
+				<attribute>week_label_plural</attribute>
+				<attribute>day_label</attribute>
+				<attribute>day_label_plural</attribute>
+				<attribute>minute_label</attribute>
+				<attribute>minute_label_plural</attribute>
+				<attribute>second_label</attribute>
+				<attribute>second_label_plural</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_counter</tag>
+			<attributes>
+				<attribute>start_digit</attribute>
+				<attribute>end_digit</attribute>
+				<attribute>step_digit</attribute>
+				<attribute>step_delay</attribute>
+				<attribute>digit_label</attribute>
+				<attribute>title</attribute>
+				<attribute>text</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_custom_font</tag>
+			<attributes>
+				<attribute>title</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_dropcaps</tag>
+			<attributes>
+				<attribute>letter</attribute>
+				<attribute>text</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_google_map</tag>
+			<attributes>
+				<attribute>address1</attribute>
+				<attribute>address2</attribute>
+				<attribute>address3</attribute>
+				<attribute>address4</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_highlight</tag>
+			<attributes>
+				<attribute>text</attribute>
+				<attribute>link</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_icon_list_item</tag>
+			<attributes>
+				<attribute>link</attribute>
+				<attribute>title</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_icon_with_text</tag>
+			<attributes>
+				<attribute>link</attribute>
+				<attribute>title</attribute>
+				<attribute>text</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_image_marquee</tag>
+			<attributes>
+				<attribute>duration</attribute>
+				<attribute>link</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_image_with_text</tag>
+			<attributes>
+				<attribute>link</attribute>
+				<attribute>title</attribute>
+				<attribute>text</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_pricing_table</tag>
+			<attributes>
+				<attribute>title</attribute>
+				<attribute>price</attribute>
+				<attribute>currency</attribute>
+				<attribute>price_period</attribute>
+				<attribute>content</attribute>
+				<attribute>text</attribute>
+				<attribute>link</attribute>
+				<attribute>input_name</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_progress_bar</tag>
+			<attributes>
+				<attribute>custom_shape</attribute>
+				<attribute>custom_shape_id</attribute>
+				<attribute>number</attribute>
+				<attribute>title</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_section_title</tag>
+			<attributes>
+				<attribute>title</attribute>
+				<attribute>link</attribute>
+				<attribute>subtitle</attribute>
+				<attribute>text</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_stamp</tag>
+			<attributes>
+				<attribute>text</attribute>
+				<attribute>centered_text</attribute>
+				<attribute>top_position</attribute>
+				<attribute>bottom_position</attribute>
+				<attribute>left_position</attribute>
+				<attribute>right_position</attribute>
+				<attribute>signature_svg_bottom</attribute>
+				<attribute>signature_svg_left</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_swapping_image_gallery</tag>
+			<attributes>
+				<attribute type="area" encoding="urlencoded_json">children</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_tabs_child</tag>
+			<attributes>
+				<attribute>tab_title</attribute>
+				<attribute>layout</attribute>
+			</attributes>
+			<content />
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_team</tag>
+			<attributes>
+				<attribute>link</attribute>
+				<attribute>name</attribute>
+				<attribute>position</attribute>
+				<attribute>text</attribute>
+				<attribute>link_1</attribute>
+				<attribute>link_2</attribute>
+				<attribute>link_3</attribute>
+				<attribute>link_4</attribute>
+				<attribute>link_5</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_video_button</tag>
+			<attributes>
+				<attribute>video_link</attribute>
+				<attribute>video_title</attribute>
+				<attribute>video_subtitle</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_workflow_gallery</tag>
+			<attributes>
+				<attribute type="area" encoding="urlencoded_json">children</attribute>
+			</attributes>
+		</shortcode>
+		<shortcode>
+			<tag>aperitif_core_social_share</tag>
+			<attributes>
+				<attribute>title</attribute>
+			</attributes>
+		</shortcode>
+	</shortcodes>
+	<elementor-widgets>
+		<widget name="aperitif_core_icon">
+			<fields>
+				<field>link</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_button">
+			<fields>
+				<field>text</field>
+				<field>link</field>
+				<field>input_name</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_reservation_form">
+			<fields>
+				<field>open_table_id</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_accordion">
+			<fields-in-item items_of="elements_of_child_widget">
+				<field>title</field>
+				<field>layout</field>
+				<field>content</field>
+			</fields-in-item>
+		</widget>
+		<widget name="aperitif_core_banner">
+			<fields>
+				<field>link_url</field>
+				<field>title</field>
+				<field>subtitle</field>
+				<field>text_field</field>
+				<field>text</field>
+				<field>input_name</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_call_to_action">
+			<fields>
+				<field>content</field>
+				<field>text</field>
+				<field>link</field>
+				<field>input_name</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_countdown">
+			<fields>
+				<field>date_hour</field>
+				<field>date_minute</field>
+				<field>week_label</field>
+				<field>week_label_plural</field>
+				<field>day_label</field>
+				<field>day_label_plural</field>
+				<field>minute_label</field>
+				<field>minute_label_plural</field>
+				<field>second_label</field>
+				<field>second_label_plural</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_counter">
+			<fields>
+				<field>start_digit</field>
+				<field>end_digit</field>
+				<field>step_digit</field>
+				<field>step_delay</field>
+				<field>digit_label</field>
+				<field>title</field>
+				<field>text</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_custom_font">
+			<fields>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_dropcaps">
+			<fields>
+				<field>letter</field>
+				<field>text</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_google_map">
+			<fields>
+				<field>address1</field>
+				<field>address2</field>
+				<field>address3</field>
+				<field>address4</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_highlight">
+			<fields>
+				<field>text</field>
+				<field>link</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_icon_list_item">
+			<fields>
+				<field>link</field>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_icon_with_text">
+			<fields>
+				<field>link</field>
+				<field>title</field>
+				<field>text</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_image_marquee">
+			<fields>
+				<field>duration</field>
+				<field>link</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_image_with_text">
+			<fields>
+				<field>link</field>
+				<field>title</field>
+				<field>text</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_pricing_table">
+			<fields>
+				<field>title</field>
+				<field>price</field>
+				<field>currency</field>
+				<field>price_period</field>
+				<field>content</field>
+				<field>text</field>
+				<field>link</field>
+				<field>input_name</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_progress_bar">
+			<fields>
+				<field>custom_shape</field>
+				<field>custom_shape_id</field>
+				<field>number</field>
+				<field>title</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_section_title">
+			<fields>
+				<field>title</field>
+				<field>link</field>
+				<field>subtitle</field>
+				<field>text</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_stamp">
+			<fields>
+				<field>text</field>
+				<field>centered_text</field>
+				<field>top_position</field>
+				<field>bottom_position</field>
+				<field>left_position</field>
+				<field>right_position</field>
+				<field>signature_svg_bottom</field>
+				<field>signature_svg_left</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_swapping_image_gallery">
+			<fields-in-item items_of="children">
+				<field>item_link</field>
+				<field>item_text</field>
+			</fields-in-item>
+		</widget>
+		<widget name="aperitif_core_tabs">
+			<fields-in-item items_of="elements_of_child_widget">
+				<field>tab_title</field>
+				<field>layout</field>
+				<field>content</field>
+			</fields-in-item>
+		</widget>
+		<widget name="aperitif_core_team">
+			<fields>
+				<field>link</field>
+				<field>name</field>
+				<field>position</field>
+				<field>text</field>
+				<field>link_1</field>
+				<field>link_2</field>
+				<field>link_3</field>
+				<field>link_4</field>
+				<field>link_5</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_core_video_button">
+			<fields>
+				<field>video_link</field>
+				<field>video_title</field>
+				<field>video_subtitle</field>
+			</fields>
+		</widget>
+		<widget name="aperitif_workflow_gallery">
+			<fields-in-item items_of="children">
+				<field>subtitle</field>
+				<field>title</field>
+				<field>text</field>
+			</fields-in-item>
+		</widget>
+		<widget name="aperitif_core_social_share">
+			<fields>
+				<field>title</field>
+			</fields>
+		</widget>
+	</elementor-widgets>
+</wpml-config>
