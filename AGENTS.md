@@ -199,9 +199,9 @@ add_action('woocommerce_after_shop_loop_item', 'aperitif_child_custom_button');
 ### Branching
 
 - **Base branch:** `dev` (integration branch, deployed to staging)
-- **Feature branches:** `dimabresky/<descriptive-name>-d11c`
-  - **Prefix:** `dimabresky/`
-  - **Suffix:** `-d11c`
+- **Feature branches:** `feature/<short-name>`, `fix/<short-name>`, `docs/<short-name>`
+  - **Prefix:** `feature/`, `fix/`, or `docs/`
+  - **Short descriptive name** with hyphens
   - **Lowercase only**
 
 ### Pull Requests
@@ -296,7 +296,7 @@ After deploying theme changes:
 ### Adding a New Feature
 
 1. Create child theme if not exists
-2. Create feature branch: `git checkout -b dimabresky/feature-name-d11c`
+2. Create feature branch: `git checkout -b feature/feature-name`
 3. Add code to child theme (hooks, filters, templates)
 4. Test locally
 5. Commit: `git commit -m "feat: add feature description"`
@@ -319,7 +319,7 @@ After deploying theme changes:
 
 When Aperitif updates to 1.6.2+:
 1. Download new theme from ThemeForest
-2. Create branch: `dimabresky/update-aperitif-1.6.2-d11c`
+2. Create branch: `feature/update-aperitif-1.6.2`
 3. Replace `aperitif/` directory contents
 4. Test with child theme active
 5. Check changelog for breaking changes

@@ -272,7 +272,9 @@ add_action('wp_enqueue_scripts', function() {
 
 - **`main`** — стабильная ветка (на данный момент синхронизирована с `dev`)
 - **`dev`** — интеграционная ветка, используется для развёртывания
-- **`dimabresky/feature-name-d11c`** — фичи и исправления (формат имени обязателен)
+- **`feature/<short-name>`** — новая функциональность
+- **`fix/<short-name>`** — исправления ошибок
+- **`docs/<short-name>`** — изменения документации
 
 ### Правила работы
 
@@ -281,12 +283,13 @@ add_action('wp_enqueue_scripts', function() {
    ```bash
    git checkout dev
    git pull origin dev
-   git checkout -b dimabresky/my-feature-name-d11c
+   git checkout -b feature/my-feature-name
+   # или fix/bug-name, docs/documentation-update
    ```
    
-   ⚠️ **Формат имени ветки обязателен:**
-   - Префикс: `dimabresky/`
-   - Суффикс: `-d11c`
+   ⚠️ **Формат имени ветки:**
+   - Используйте префикс `feature/`, `fix/`, или `docs/`
+   - Краткое описательное имя через дефис
    - Lowercase only
    
 3. **Коммиты:**
@@ -305,7 +308,7 @@ add_action('wp_enqueue_scripts', function() {
    ```bash
    git add .
    git commit -m "feat: add honey products showcase"
-   git push -u origin dimabresky/my-feature-name-d11c
+   git push -u origin feature/my-feature-name
    ```
    
    Создайте PR в GitHub с **base = `dev`**.
@@ -319,7 +322,7 @@ add_action('wp_enqueue_scripts', function() {
    ```bash
    git checkout dev
    git pull origin dev
-   git branch -d dimabresky/my-feature-name-d11c
+   git branch -d feature/my-feature-name
    ```
 
 ### Что коммитить
