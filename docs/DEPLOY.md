@@ -447,28 +447,55 @@ The following commands should be run by a server administrator with sudo access 
 # Добавить пользователя runner в группу www-data
 sudo usermod -aG www-data runner
 
-# 2. Set group ownership of themes directory to www-data
-# Установить групповое владение директории тем на www-data
-sudo chgrp -R www-data /var/www/html/wordpress/wp-content/themes
+# 2. Set group ownership and permissions for wp-content (excluding uploads)
+# Установить групповое владение и права для wp-content (исключая uploads)
+sudo chgrp -R www-data /var/www/html/wordpress/wp-content
+sudo chmod -R g+w /var/www/html/wordpress/wp-content
 
-# 3. Make themes directory group-writable
-# Сделать директорию тем записываемой для группы
-sudo chmod -R g+w /var/www/html/wordpress/wp-content/themes
+# 3. Protect wp-content/uploads (don't change ownership/permissions)
+# Защитить wp-content/uploads (не менять владение/права)
+# Note: uploads should remain owned by www-data:www-data with existing permissions
+# Примечание: uploads должен оставаться в собственности www-data:www-data с существующими правами
 
-# 4. Set setgid bit so new files inherit group ownership
-# Установить setgid бит чтобы новые файлы наследовали групповое владение
-sudo find /var/www/html/wordpress/wp-content/themes -type d -exec chmod g+s {} \;
+# 4. Set setgid bit on wp-content directories so new files inherit group
+# Установить setgid бит на директориях wp-content чтобы новые файлы наследовали группу
+sudo find /var/www/html/wordpress/wp-content -type d -exec chmod g+s {} \;
 
-# 5. Restart runner service to apply group membership
+# 5. Allow runner to write root-level files that may be deployed (robots.txt, etc.)
+# Разрешить runner писать файлы в корне которые могут быть развёрнуты (robots.txt и т.д.)
+sudo chgrp www-data /var/www/html/wordpress
+sudo chmod g+w /var/www/html/wordpress
+
+# 6. Ensure wp-config.php is NOT writable by runner (security)
+# Убедиться что wp-config.php НЕ записываем runner-ом (безопасность)
+sudo chown root:www-data /var/www/html/wordpress/wp-config.php
+sudo chmod 640 /var/www/html/wordpress/wp-config.php
+
+# 7. Restart runner service to apply group membership
 # Перезапустить сервис runner чтобы применить членство в группе
+# Find service name / Найти имя сервиса:
+systemctl list-units --type=service | grep actions.runner
+
+# Restart (replace * with actual name) / Перезапустить (замените * на фактическое имя):
 sudo systemctl restart actions.runner.dimabresky-honey.*.service
 
-# 6. Verify runner can write to themes directory
-# Проверить что runner может писать в директорию тем
+# 8. Verify runner can write to deployable paths
+# Проверить что runner может писать в развёртываемые пути
 sudo -u runner touch /var/www/html/wordpress/wp-content/themes/test-write && \
   sudo -u runner rm /var/www/html/wordpress/wp-content/themes/test-write && \
-  echo "✅ Runner can write to themes directory" || \
-  echo "❌ Runner cannot write to themes directory"
+  echo "✅ Runner can write to wp-content" || \
+  echo "❌ Runner cannot write to wp-content"
+
+sudo -u runner touch /var/www/html/wordpress/test-write && \
+  sudo -u runner rm /var/www/html/wordpress/test-write && \
+  echo "✅ Runner can write to WordPress root" || \
+  echo "❌ Runner cannot write to WordPress root"
+
+# 9. Verify wp-config.php is NOT writable by runner (should fail)
+# Проверить что wp-config.php НЕ записываем runner-ом (должно упасть)
+sudo -u runner touch /var/www/html/wordpress/wp-config.php 2>&1 | grep -q "Permission denied" && \
+  echo "✅ wp-config.php is protected from runner" || \
+  echo "⚠️ WARNING: runner can write to wp-config.php (security risk!)"
 ```
 
 **Note:** Replace `actions.runner.dimabresky-honey.*.service` with the actual service name. Find it with:
