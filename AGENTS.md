@@ -28,6 +28,7 @@ This repository tracks **only the theme directory**, not the full WordPress inst
 **What is tracked:**
 - Parent theme `aperitif/` (~24MB, 234 files)
 - Bundled plugin zips in `aperitif/inc/plugins/` (WPBakery, Slider Revolution, etc.)
+- Custom must-use plugins in `wp-content/mu-plugins/` (site-specific functionality)
 - Documentation (`README.md`, `AGENTS.md`)
 
 **What is NOT tracked (via .gitignore in PR #1):**
@@ -73,6 +74,25 @@ This repository tracks **only the theme directory**, not the full WordPress inst
 5. Add the child theme directory to git
 
 **Never edit parent theme files directly** unless absolutely necessary (and document why).
+
+### Custom Must-Use Plugins
+
+**Location:** `wp-content/mu-plugins/`
+
+Must-use (MU) plugins are automatically loaded by WordPress without requiring activation. Use them for:
+- Site-specific functionality that should always be active
+- Code that must survive theme switches
+- Features that shouldn't be accidentally deactivated
+
+**Current MU plugins:**
+- `honey-stamp.php` — IREI декоративная печать с пчелой (Customizer + шорткод `[honey_stamp]`)
+
+**Guidelines for MU plugins:**
+- One file per plugin (or use a loader file for complex plugins)
+- Follow WordPress coding standards
+- Store settings as `option` (not `theme_mod`) to survive theme changes
+- Prefix functions and hooks to avoid conflicts
+- Document usage in README.md
 
 ---
 
